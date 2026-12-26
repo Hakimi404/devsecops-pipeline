@@ -1,0 +1,5 @@
+# Vulnerabilities that may be ignored for a while. Example:
+# - id: CVE-2026-00000
+#   reason: The affected function is not used
+#   until: 2027-01-31
+[]

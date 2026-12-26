@@ -3,6 +3,7 @@
 python -m notes.tokens add mia --days 30
 python -m notes.tokens list
 python -m notes.tokens revoke 1a2b3c4d
+python -m notes.tokens clean              (removes expired tokens)
 
 To rotate a token: add a new one, switch the client over, then revoke the old one.
 """
@@ -49,6 +50,14 @@ def revoke(token_id):
     return len(left) < len(entries)
 
 
+def clean(now=None):
+    """Remove expired tokens and return how many there were."""
+    now, entries = now or datetime.now(timezone.utc), load()
+    left = [entry for entry in entries if datetime.fromisoformat(entry["expires"]) > now]
+    save(left)
+    return len(entries) - len(left)
+
+
 def find_user(token, now=None):
     """The user of a valid token, or None."""
     now, wanted, user = now or datetime.now(timezone.utc), fingerprint(token), None
@@ -65,6 +74,7 @@ def main():
     new.add_argument("user")
     new.add_argument("--days", type=int, default=30)
     commands.add_parser("list")
+    commands.add_parser("clean")
     commands.add_parser("revoke").add_argument("id")
     args = parser.parse_args()
     if args.command == "add":
@@ -72,6 +82,8 @@ def main():
     elif args.command == "list":
         for entry in load():
             print("{id}  {user:12} until {expires}".format(**entry))
+    elif args.command == "clean":
+        print("{0} expired tokens removed".format(clean()))
     else:
         print("Revoked" if revoke(args.id) else "No token with this id")
 

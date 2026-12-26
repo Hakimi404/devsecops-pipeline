@@ -29,3 +29,10 @@ def test_rotation_has_no_gap():
     assert tokens.revoke(tokens.load()[0]["id"])
     assert tokens.find_user(old, NOW) is None and tokens.find_user(new, NOW) == "mia"
     assert not tokens.revoke("unknown")
+
+
+def test_clean_removes_only_expired_tokens():
+    tokens.add("mia", 1, NOW)
+    valid = tokens.add("ben", 30, NOW)
+    assert tokens.clean(NOW + timedelta(days=2)) == 1
+    assert tokens.find_user(valid, NOW + timedelta(days=2)) == "ben" and len(tokens.load()) == 1

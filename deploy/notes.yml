@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: notes}
+  template:
+    metadata:
+      labels: {app: notes}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: notes:1.0.0
+          ports: [{containerPort: 8000}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tokens, mountPath: /run/secrets, readOnly: true}
+      volumes:
+        - name: data      # is lost with the pod, use a PersistentVolumeClaim for real notes
+          emptyDir: {}
+        - name: tokens    # kubectl create secret generic notes-tokens --from-file=tokens.json
+          secret: {secretName: notes-tokens}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes
+spec:
+  selector: {app: notes}
+  ports: [{port: 80, targetPort: 8000}]
+---
+# Only pods with the label "access: notes" may connect, and the API itself may not connect to anything
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: notes
+spec:
+  podSelector:
+    matchLabels: {app: notes}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {access: notes}
+      ports: [{port: 8000}]

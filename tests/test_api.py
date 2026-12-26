@@ -4,6 +4,7 @@ import pytest
 from waitress.server import create_server
 
 from checks.live_test import run
+from notes.limits import RateLimit
 
 
 def test_users_see_only_their_own_notes(call):
@@ -42,3 +43,19 @@ def test_live_test_passes_against_a_real_server(api):
     finally:
         server.close()
     assert [name for name, passed in results if not passed] == []
+
+
+def test_one_user_cannot_flood_the_api(api, call):
+    assert [call("GET", "/notes").status_code for _ in range(121)] == [200] * 120 + [429]
+    assert call("GET", "/notes", "ben").status_code == 200
+    assert api.test_client().get("/health").status_code == 200
+
+
+def test_limit_ends_after_the_period():
+    now = [0]
+    limit = RateLimit(2, seconds=60, clock=lambda: now[0])
+    assert [limit.wait("mia") for _ in range(3)] == [0, 0, 60]
+    now[0] = 45
+    assert limit.wait("mia") == 15 and limit.wait("ben") == 0
+    now[0] = 60
+    assert limit.wait("mia") == 0

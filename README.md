@@ -16,7 +16,7 @@ I built it alongside Codecademy's path *DevSecOps Practitioner*. The code is wri
 | Static analysis | the code has a risky pattern | Bandit |
 | Python packages | a package has a known vulnerability | pip-audit |
 | Container image | it has a serious vulnerability that can be fixed | Syft, Grype and [vulnerability_gate.py](checks/vulnerability_gate.py) |
-| Attack on the running container | one of ten attacks or basic checks fails | [live_test.py](checks/live_test.py) |
+| Attack on the running container | one of eleven attacks or basic checks fails | [live_test.py](checks/live_test.py) |
 | Log | normal use looks like an attack | [detect.py](checks/detect.py) |
 
 The pipeline also runs every Monday, because new vulnerabilities appear without any change in the code.
@@ -41,6 +41,7 @@ python -m checks.live_test http://127.0.0.1:8000 TOKEN
 ## Decisions
 
 - **Tokens:** only hashes are stored and every token expires. A user can have two at once, so a token can be changed without a break.
+- **At most 120 requests per minute** for each user, and for each address without a valid token. `REQUESTS_PER_MINUTE` changes it.
 - **The log** says who did what, but never contains tokens or notes.
 - **Everything is pinned:** packages with hashes, the base image with a digest, and GitHub actions with a commit. A changed package or action cannot slip in.
 - **Vulnerabilities without a fix are only reported.** Stopping the release would not make anyone safer. An exception for a finding needs a reason and an end date.
@@ -55,4 +56,5 @@ On 26 December 2026 the first run on GitHub passed. The container passed all ten
 - The Kubernetes files are checked against the rules, but have never run in a real cluster.
 - The secret scanner only knows common formats.
 - The limits for attack detection (for example 10 wrong tokens in 5 minutes) are estimates, not measured values.
-- There is no limit on the number of requests, and the app itself does not use HTTPS. Put it behind a proxy that does both.
+- The request limit is counted inside one process. With several copies of the app, each one counts for itself.
+- The app itself does not use HTTPS. Put it behind a proxy that does.

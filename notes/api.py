@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from notes.limits import RateLimit
 from notes.tokens import find_user
 
 MAX_LENGTH = 2000
@@ -31,6 +32,7 @@ def create_app(database=None, log=write_log):
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
     path = database or os.environ.get("DATABASE", "notes.db")
+    limit = RateLimit(int(os.environ.get("REQUESTS_PER_MINUTE", "120")))
 
     def db():
         if "db" not in g:
@@ -50,6 +52,10 @@ def create_app(database=None, log=write_log):
             return None
         kind, _, token = request.headers.get("Authorization", "").partition(" ")
         g.user = find_user(token) if kind == "Bearer" and token else None
+        # Known users are counted by name, because many of them can share one address behind a proxy
+        seconds = limit.wait(("user", g.user) if g.user else ("address", request.remote_addr))
+        if seconds:
+            return jsonify(error="Too many requests"), 429, {"Retry-After": str(seconds)}
         return None if g.user else (jsonify(error="A valid token is needed"), 401)
 
     @app.after_request

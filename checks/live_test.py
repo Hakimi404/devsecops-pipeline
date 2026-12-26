@@ -42,6 +42,8 @@ def run(base, token):
         ("security headers are set", headers.get("X-Content-Type-Options") == "nosniff" and "Content-Security-Policy" in headers),
         ("server name is hidden", not headers.get("Server")),
         ("own note can be deleted", call(base, "/notes/{0}".format(note["id"]), token, "DELETE")[0] == 204),
+        # Last, because after this the token has to wait for up to a minute
+        ("too many requests are refused", any(call(base, "/notes", token)[0] == 429 for _ in range(300))),
     ]
     return results
 

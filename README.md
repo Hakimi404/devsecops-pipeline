@@ -46,6 +46,10 @@ python -m checks.live_test http://127.0.0.1:8000 TOKEN
 - **Vulnerabilities without a fix are only reported.** Stopping the release would not make anyone safer. An exception for a finding needs a reason and an end date.
 - **The container** has no root user, no extra rights and a read-only file system.
 
+## First result
+
+On 26 December 2026 the first run on GitHub passed. The container passed all ten live checks. Grype listed 228 findings in the image, but none of them was high or critical with a fix available.
+
 ## Limits
 
 - The Kubernetes files are checked against the rules, but have never run in a real cluster.

@@ -11,7 +11,7 @@ I built it alongside Codecademy's path *DevSecOps Practitioner*. The code is wri
 | Step | Stops when | Done by |
 |---|---|---|
 | Tests | the app or a check is broken | pytest |
-| Secrets | a password, key or token is in the code | [secret_scan.py](checks/secret_scan.py) |
+| Secrets | a password, key or token is in the code or in an old commit | [secret_scan.py](checks/secret_scan.py) |
 | Security rules | the Dockerfile, Kubernetes files or workflows are not safe | [policy.py](checks/policy.py) |
 | Static analysis | the code has a risky pattern | Bandit |
 | Python packages | a package has a known vulnerability | pip-audit |
@@ -53,6 +53,6 @@ On 26 December 2026 the first run on GitHub passed. The container passed all ten
 ## Limits
 
 - The Kubernetes files are checked against the rules, but have never run in a real cluster.
-- The secret scanner looks at the current files, not at old commits, and only knows common formats.
+- The secret scanner only knows common formats.
 - The limits for attack detection (for example 10 wrong tokens in 5 minutes) are estimates, not measured values.
 - There is no limit on the number of requests, and the app itself does not use HTTPS. Put it behind a proxy that does both.

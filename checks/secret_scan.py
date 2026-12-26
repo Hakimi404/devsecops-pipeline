@@ -1,6 +1,7 @@
 """Looks for passwords, keys and tokens in all files that git knows.
 
 python -m checks.secret_scan
+python -m checks.secret_scan --history    (also everything that was ever committed)
 
 A line with the comment "not-a-secret" is skipped. The secret itself is never printed.
 """
@@ -41,10 +42,30 @@ def scan_text(text):
     return findings
 
 
+def scan_history(log):
+    """Secrets in lines that any commit added. A secret that was deleted later is still in the history."""
+    findings, commit, name = [], "", ""
+    for line in log.splitlines():
+        if line.startswith("commit "):
+            commit = line[7:15]
+        elif line.startswith("+"):
+            if line.startswith("+++ b/"):
+                name = line[6:]
+            findings += [(commit, name, kind) for _, kind in scan_text(line[1:])]
+    return list(dict.fromkeys(findings))
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, encoding="utf-8", errors="ignore", check=True).stdout  # nosec
+
+
 def main():
-    files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout  # nosec
     found = 0
-    for name in filter(None, files.split("\0")):
+    if "--history" in sys.argv[1:]:
+        for commit, name, kind in scan_history(git("log", "--all", "-p", "-m", "--no-color", "--format=commit %H")):
+            print("commit {0}, {1}: {2}".format(commit, name, kind))
+            found += 1
+    for name in filter(None, git("ls-files", "-z").split("\0")):
         path = Path(name)
         if path.is_file():
             for number, kind in scan_text(path.read_text(encoding="utf-8", errors="ignore")):

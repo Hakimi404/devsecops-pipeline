@@ -6,7 +6,7 @@ import yaml
 
 from checks.detect import detect, read_events
 from checks.policy import check_all, check_dockerfile, check_kubernetes, check_workflow
-from checks.secret_scan import scan_text
+from checks.secret_scan import scan_history, scan_text
 from checks.vulnerability_gate import decide
 
 ROOT = Path(__file__).parent.parent
@@ -28,6 +28,13 @@ def test_secret_is_found(line, kind):
                                   "password = " + "'x7Kq9!mZp2Rt5w'  # not-a-secret"])
 def test_harmless_line_is_ignored(line):
     assert scan_text(line) == []
+
+
+def test_deleted_secret_is_found_in_the_history():
+    key = "AKIA" + "ABCDEFGHIJKLMNOP"
+    log = "\n".join(["commit 2222222222", "--- a/app.py", "+++ b/app.py", "-key = " + key, "+key = load()",
+                     "commit 1111111111", "--- /dev/null", "+++ b/app.py", "+key = " + key])
+    assert scan_history(log) == [("11111111", "app.py", "AWS key")]
 
 
 # Rules

@@ -19,6 +19,10 @@ PATTERNS = {
     "AWS key": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     "GitHub token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})\b"),
     "Google key": re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    "Slack token": re.compile(r"\bxox[abeoprs]-[A-Za-z0-9-]{20,}"),
+    "Stripe key": re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}"),
+    "AI service key": re.compile(r"\bsk-(?:ant|proj)-[A-Za-z0-9_-]{20,}"),
+    "PyPI token": re.compile(r"\bpypi-[A-Za-z0-9_-]{50,}"),
     "password in a link": re.compile(r"\b[a-z][a-z0-9+.-]*://[^\s/:@]+:[^\s/:@{$<]+@"),
 }
 ASSIGNMENT = re.compile(r"""(?i)(?:password|passwd|secret|token|api_?key)["']?\s*[:=]\s*["']([^"'\s]{12,})["']""")

@@ -17,6 +17,10 @@ ROOT = Path(__file__).parent.parent
     ("-----BEGIN RSA " + "PRIVATE KEY-----", "private key"),
     ("key = " + "AKIA" + "ABCDEFGHIJKLMNOP", "AWS key"),
     ("ghp_" + "a1B2" * 9, "GitHub token"),
+    ("xoxb-" + "1234567890-" * 2 + "aBcDeF", "Slack token"),
+    ("sk_live_" + "a1B2" * 6, "Stripe key"),
+    ("sk-ant-" + "a1B2" * 6, "AI service key"),
+    ("pypi-" + "a1B2" * 13, "PyPI token"),
     ("postgres://admin" + ":hunter2@db/notes", "password in a link"),
     ("password = " + "'x7Kq9!mZp2Rt5w'", "hard-coded secret"),
 ])

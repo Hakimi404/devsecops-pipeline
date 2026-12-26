@@ -1,0 +1,80 @@
+"""Access tokens. Only their hashes are stored, and every token expires.
+
+python -m notes.tokens add mia --days 30
+python -m notes.tokens list
+python -m notes.tokens revoke 1a2b3c4d
+
+To rotate a token: add a new one, switch the client over, then revoke the old one.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import secrets
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+
+def token_file():
+    return Path(os.environ.get("TOKEN_FILE", "tokens.json"))
+
+
+def load():
+    path = token_file()
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+
+
+def save(entries):
+    token_file().write_text(json.dumps(entries, indent=2), encoding="utf-8")
+
+
+def fingerprint(token):
+    # A fast hash is fine here: the tokens are long and random, so they cannot be guessed like passwords
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def add(user, days, now=None):
+    token = secrets.token_urlsafe(32)
+    expires = (now or datetime.now(timezone.utc)) + timedelta(days=days)
+    save(load() + [{"id": secrets.token_hex(4), "user": user, "hash": fingerprint(token),
+                    "expires": expires.isoformat(timespec="seconds")}])
+    return token
+
+
+def revoke(token_id):
+    entries = load()
+    left = [entry for entry in entries if entry["id"] != token_id]
+    save(left)
+    return len(left) < len(entries)
+
+
+def find_user(token, now=None):
+    """The user of a valid token, or None."""
+    now, wanted, user = now or datetime.now(timezone.utc), fingerprint(token), None
+    for entry in load():
+        if secrets.compare_digest(entry["hash"], wanted) and datetime.fromisoformat(entry["expires"]) > now:
+            user = entry["user"]
+    return user
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    new = commands.add_parser("add")
+    new.add_argument("user")
+    new.add_argument("--days", type=int, default=30)
+    commands.add_parser("list")
+    commands.add_parser("revoke").add_argument("id")
+    args = parser.parse_args()
+    if args.command == "add":
+        print("Copy the token now, it is not stored:\n" + add(args.user, args.days))
+    elif args.command == "list":
+        for entry in load():
+            print("{id}  {user:12} until {expires}".format(**entry))
+    else:
+        print("Revoked" if revoke(args.id) else "No token with this id")
+
+
+if __name__ == "__main__":
+    main()

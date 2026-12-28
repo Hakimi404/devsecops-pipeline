@@ -81,15 +81,32 @@ def create_app(database=None, log=write_log):
                             (g.user, request.args.get("search", "")))
         return jsonify([{"id": row[0], "text": row[1]} for row in rows])
 
-    @app.post("/notes")
-    def add_note():
+    def read_text():
+        """The text that was sent, or None if it is missing, empty or too long."""
         data = request.get_json()
         text = data.get("text") if isinstance(data, dict) else None
-        if not isinstance(text, str) or not 0 < len(text.strip()) <= MAX_LENGTH:
-            return jsonify(error="text must have 1 to {0} characters".format(MAX_LENGTH)), 400
+        return text.strip() if isinstance(text, str) and 0 < len(text.strip()) <= MAX_LENGTH else None
+
+    def bad_text():
+        return jsonify(error="text must have 1 to {0} characters".format(MAX_LENGTH)), 400
+
+    @app.post("/notes")
+    def add_note():
+        text = read_text()
+        if text is None:
+            return bad_text()
         with db() as connection:
-            note = connection.execute("INSERT INTO notes (user, text) VALUES (?, ?)", (g.user, text.strip())).lastrowid
-        return jsonify(id=note, text=text.strip()), 201
+            note = connection.execute("INSERT INTO notes (user, text) VALUES (?, ?)", (g.user, text)).lastrowid
+        return jsonify(id=note, text=text), 201
+
+    @app.put("/notes/<int:note>")
+    def edit_note(note):
+        text = read_text()
+        if text is None:
+            return bad_text()
+        with db() as connection:
+            found = connection.execute("UPDATE notes SET text = ? WHERE id = ? AND user = ?", (text, note, g.user)).rowcount
+        return jsonify(id=note, text=text) if found else (jsonify(error="Not Found"), 404)
 
     @app.delete("/notes/<int:note>")
     def delete_note(note):

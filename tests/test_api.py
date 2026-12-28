@@ -15,6 +15,16 @@ def test_users_see_only_their_own_notes(call):
     assert call("DELETE", "/notes/{0}".format(note)).status_code == 204
 
 
+def test_only_the_owner_can_edit_a_note(call):
+    note = call("POST", "/notes", json={"text": "buy milk"}).json["id"]
+    path = "/notes/{0}".format(note)
+    assert call("PUT", path, "ben", json={"text": "hacked"}).status_code == 404
+    assert call("PUT", path, json={"text": ""}).status_code == 400
+    assert call("GET", "/notes").json == [{"id": note, "text": "buy milk"}]
+    assert call("PUT", path, json={"text": " buy oat milk "}).json == {"id": note, "text": "buy oat milk"}
+    assert call("GET", "/notes").json == [{"id": note, "text": "buy oat milk"}]
+
+
 def test_search_treats_special_characters_as_text(call):
     for text in ("100% done", "it's late"):
         call("POST", "/notes", json={"text": text})

@@ -27,7 +27,10 @@ def call(base, path, token=None, method="GET", body=None):
 def run(base, token):
     """All tests as (name, passed)."""
     marker = "live test"
-    note = json.loads(call(base, "/notes", token, "POST", json.dumps({"text": marker}).encode())[2])
+    status, _, answer = call(base, "/notes", token, "POST", json.dumps({"text": marker}).encode())
+    if status != 201:
+        raise SystemExit("Could not add a note (status {0}). Is the token right and still valid?".format(status))
+    note = json.loads(answer)
     injection = urllib.parse.quote("nothing' OR '1'='1")
     status, headers, _ = call(base, "/health")
     bad_json = call(base, "/notes", token, "POST", b"{")

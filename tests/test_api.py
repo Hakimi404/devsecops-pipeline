@@ -1,8 +1,10 @@
+import json
 import threading
 
 import pytest
 from waitress.server import create_server
 
+from checks.detect import detect, read_events
 from checks.live_test import run
 from notes.limits import RateLimit
 
@@ -45,14 +47,23 @@ def test_log_has_no_tokens_and_no_note_texts(api, call):
     assert not any(word in str(api.log) for word in ("diary", "wrong-token", api.tokens["mia"]))
 
 
-def test_live_test_passes_against_a_real_server(api):
+@pytest.fixture
+def server(api):
     server = create_server(api, host="127.0.0.1", port=0, ident="")
     threading.Thread(target=server.run, daemon=True).start()
-    try:
-        results = run("http://127.0.0.1:{0}".format(server.effective_port), api.tokens["mia"])
-    finally:
-        server.close()
+    yield "http://127.0.0.1:{0}".format(server.effective_port)
+    server.close()
+
+
+def test_live_test_passes_and_does_not_look_like_an_attack(api, server):
+    results = run(server, api.tokens["mia"])
     assert [name for name, passed in results if not passed] == []
+    assert detect(read_events(json.dumps(event) for event in api.log)) == []
+
+
+def test_live_test_with_a_wrong_token_says_what_is_wrong(server):
+    with pytest.raises(SystemExit, match="Is the token right"):
+        run(server, "wrong")
 
 
 def test_one_user_cannot_flood_the_api(api, call):

@@ -18,6 +18,8 @@ PATTERNS = {
     "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     "AWS key": re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
     "GitHub token": re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{60,})\b"),
+    "GitLab token": re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}"),
+    "npm token": re.compile(r"\bnpm_[A-Za-z0-9]{36}\b"),
     "Google key": re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
     "Slack token": re.compile(r"\bxox[abeoprs]-[A-Za-z0-9-]{20,}"),
     "Stripe key": re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}"),

@@ -17,6 +17,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 
+MAX_DAYS = 365    # "every token expires" means nothing if a token may live for 1,000 years
+
+
 def token_file():
     return Path(os.environ.get("TOKEN_FILE", "tokens.json"))
 
@@ -36,6 +39,8 @@ def fingerprint(token):
 
 
 def add(user, days, now=None):
+    if not 1 <= days <= MAX_DAYS:
+        raise ValueError("a token can be valid for 1 to {0} days".format(MAX_DAYS))
     token = secrets.token_urlsafe(32)
     expires = (now or datetime.now(timezone.utc)) + timedelta(days=days)
     save(load() + [{"id": secrets.token_hex(4), "user": user, "hash": fingerprint(token),
@@ -67,6 +72,11 @@ def find_user(token, now=None):
     return user
 
 
+def time_left(entry, now=None):
+    left = datetime.fromisoformat(entry["expires"]) - (now or datetime.now(timezone.utc))
+    return "expired" if left <= timedelta(0) else "{0} days left".format(left.days)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -78,10 +88,14 @@ def main():
     commands.add_parser("revoke").add_argument("id")
     args = parser.parse_args()
     if args.command == "add":
-        print("Copy the token now, it is not stored:\n" + add(args.user, args.days))
+        try:
+            token = add(args.user, args.days)
+        except ValueError as error:
+            parser.error(str(error))
+        print("Copy the token now, it is not stored:\n" + token)
     elif args.command == "list":
         for entry in load():
-            print("{id}  {user:12} until {expires}".format(**entry))
+            print("{id}  {user:12} until {expires}  {0}".format(time_left(entry), **entry))
     elif args.command == "clean":
         print("{0} expired tokens removed".format(clean()))
     else:

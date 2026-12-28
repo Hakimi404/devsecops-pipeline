@@ -19,6 +19,20 @@ def test_token_works_until_it_expires():
     assert tokens.find_user("wrong", NOW) is None
 
 
+@pytest.mark.parametrize("days", [-1, 0, 366, 365000])
+def test_token_cannot_live_forever_or_be_expired_from_the_start(days):
+    with pytest.raises(ValueError):
+        tokens.add("mia", days)
+    assert tokens.load() == []
+
+
+def test_time_left():
+    tokens.add("mia", 30, NOW)
+    entry = tokens.load()[0]
+    assert tokens.time_left(entry, NOW + timedelta(days=27)) == "3 days left"
+    assert tokens.time_left(entry, NOW + timedelta(days=30)) == "expired"
+
+
 def test_token_itself_is_not_stored():
     assert tokens.add("mia", 30) not in tokens.token_file().read_text()
 

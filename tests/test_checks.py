@@ -150,6 +150,11 @@ def test_searching_for_hidden_notes():
     assert names([event(i, 404, user="ben") for i in range(25)]) == [("searching for hidden pages or notes", "10.0.0.1")]
 
 
+def test_flooding_the_server():
+    assert names([event(i, 429, user="ben") for i in range(49)]) == []
+    assert names([event(i, 429, user="ben") for i in range(50)]) == [("flooding the server", "10.0.0.1")]
+
+
 def test_one_token_used_from_many_addresses():
     events = [event(i, ip="10.0.0.{0}".format(i), user="mia") for i in range(3)]
     assert names(events) == [("one user from many addresses", "mia")]

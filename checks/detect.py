@@ -9,7 +9,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta
 
 WINDOW = timedelta(minutes=5)
-FAILED_LOGINS, MISSING_PAGES, TOKEN_ADDRESSES = 10, 20, 3
+FAILED_LOGINS, MISSING_PAGES, REFUSED, TOKEN_ADDRESSES = 10, 20, 50, 3
 
 
 def read_events(lines):
@@ -48,6 +48,10 @@ def detect(events):
         elif event["status"] == 404:
             if len(remember(("404", ip), event)) >= MISSING_PAGES:
                 alert(event, "searching for hidden pages or notes", ip)
+        elif event["status"] == 429:
+            # One client that ignores "wait" for a moment is normal, one that never stops is not
+            if len(remember(("429", ip), event)) >= REFUSED:
+                alert(event, "flooding the server", ip)
         if user:
             if ("many wrong tokens", ip) in seen:
                 alert(event, "valid token after many wrong ones", "{0} from {1}".format(user, ip))
